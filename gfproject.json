@@ -1,0 +1,9 @@
+{
+  "package": {
+    "name": "gfcode-plan-mode",
+    "organization": "gfcode",
+    "version": "0.1.0",
+    "description": "Plan mode for gfcode"
+  },
+  "domains": {"plan-mode": {"root": ".", "mode": "r7rs"}}
+}
