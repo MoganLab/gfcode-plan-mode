@@ -1,4 +1,18 @@
-;; 在真实宿主队列中完成问卷、选择 Execute、恢复工具并结算完成卡。
+;; questionnaire
+;; 在真实宿主队列中验证问卷与 Execute 续轮。
+;;
+;; 语法
+;; ----
+;; (run-session-flow parsed deps prompt initial emit file)
+;;
+;; 参数
+;; ----
+;; deps 注入本地模型与选择回调，file 指向临时会话。
+;;
+;; 返回值
+;; ----
+;; 从会话检查匹配的问答、执行提示及完成卡。
+
 (set! *load-path*
   (append '("../gfcode2/code" "../gfcode2/agent" "../gfcode2/ai"
             "../gfcode2/gfsh" "../gfcode2/bash")
@@ -115,4 +129,5 @@
     (lambda () (when (file-exists? file) (delete-file file)))
   ) ;dynamic-wind
 ) ;let
+
 (check-report)

@@ -1,4 +1,18 @@
-;; 快照按活动分支顺序恢复；新执行不能继承上一轮的完成标记。
+;; restore
+;; 从活动分支的快照与助手消息恢复清单。
+;;
+;; 语法
+;; ----
+;; (restore-state entries tools)
+;;
+;; 参数
+;; ----
+;; entries 是分支上有序条目，tools 是当前工具名列表。
+;;
+;; 返回值
+;; ----
+;; 最近规划状态；执行边界之前的完成标记不影响新清单。
+
 (set! *load-path* (append '("../gfcode2/ai") *load-path*))
 (import (scheme base) (liii check) (liii json) (gfcode plan-mode state))
 (check-set-mode! 'report-failed)
@@ -57,4 +71,5 @@
   (check (saved-tools s) => tools)
   (check (todos s) => '())
 ) ;let
+
 (check-report)

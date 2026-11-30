@@ -1,4 +1,18 @@
-;; UI 分支不读取用户配置；无步骤不显示旧菜单，切换后清空 todo。
+;; lifecycle
+;; 验证规划选择菜单及其消息调度。
+;;
+;; 语法
+;; ----
+;; (exercise choice refinement)
+;;
+;; 参数
+;; ----
+;; choice 为模拟菜单选择，refinement 为编辑器结果。
+;;
+;; 返回值
+;; ----
+;; 收集到的后续消息；取消或空编辑不发送补充。
+
 (set! *load-path*
   (append '("../gfcode2/code" "../gfcode2/agent" "../gfcode2/ai") *load-path*)
 ) ;set!
@@ -67,4 +81,5 @@
 (check (exercise "Refine the plan" #f) => '())
 (check (exercise "Stay in plan mode" #f) => '())
 (check (exercise #f #f) => '())
+
 (check-report)

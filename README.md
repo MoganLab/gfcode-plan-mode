@@ -1,19 +1,19 @@
 # gfcode-plan-mode
 
-把“先讨论、确认后再修改”作为 gf pi 的一个会话模式。对照 Pi **v1.7.0** 的 `examples/extensions/plan-mode`；需要 gfcode **8ca9efb + [1353] 宿主改动**（本地 `~/git/gfcode2`）。只有 8ca9efb 不足以自动开始 Execute 或将 Refine 保存为用户消息。当前未发布。
+把“先讨论、确认后再修改”作为 gf pi 的一个会话模式。对照 Pi **v1.7.0** 的 `examples/extensions/plan-mode`；需要含结束回调续轮修正的 gfcode **`edb7ccf`**（本次最低验收基线，也是实测提交）。只安装同版本号的 Goldfish 并不保证 `gf pi` 加载了这份宿主代码。Plan Mode 只在会话内切换规划和执行，不实现 Blueprint 的阶段、依赖或验证门。当前未发布。
 
 ## 安装与使用
 
-确认 `gf pi --version` 使用上述宿主。从需要规划的项目运行：
+确认 `gf pi --help` 首行括号里的宿主路径指向上述版本；本地源码启动方式见[验收记录](ACCEPTANCE.md)。从需要规划的项目运行：
 
 ```sh
 gf pi link --local ~/git/gfcode-plan-mode
 gf pi --plan
 ```
 
-不加 `--local` 为用户级安装。`--plan` 从规划态开始；已有会话以当前活动分支最近的快照为准。`/plan` 手动切换并清空清单；`/todos` 查看进度。宿主没有扩展快捷键注册接口，请使用命令。开发验证平台为 macOS，未验证 Windows/Linux TUI。
+不加 `--local` 为用户级安装。`--plan` 从规划态开始；已有会话以当前活动分支最近的快照为准。`/plan` 手动切换并清空清单；`/todos` 查看进度。gf 没有扩展快捷键注册接口，请使用命令；Pi 原扩展支持 Ctrl+Alt+P。开发验证平台为 macOS，未验证 Windows/Linux TUI。
 
-规划时只向模型暴露原工具中的已知只读工具、受限 bash 和内置 `questionnaire`。模型通过宿主问卷澄清需求：问题、取消、`toolResult.details` 和交互窗口均由 gfcode 提供。非交互模式默认没有问卷，可显式 `--tools +questionnaire`；没有 UI 时不会等待用户。原本排除的工具不会被补回。Bash 只识别有限的命令和参数，组合命令各段都必须通过；这不是操作系统沙箱。
+规划时只向模型暴露原工具中的已知只读工具、受限 bash 和内置 `questionnaire`。模型通过宿主问卷澄清需求：问题、取消、`toolResult.details` 和交互窗口均由 gfcode 提供。TUI 默认启用宿主问卷；非交互模式默认没有问卷，可显式 `--tools +questionnaire`；没有 UI 时不会等待用户。原本排除的工具不会被补回。Bash 只识别有限的命令和参数，组合命令各段都必须通过；这不是操作系统沙箱。
 
 助手用 `Plan:` 和编号条目输出计划。**Execute** 恢复工具并自动启动执行；**Stay** 保留规划态等待下一条输入；**Refine** 以用户消息发送编辑后的非空补充。无 UI、取消、空编辑和无有效步骤均不自动执行。执行提示要求用 `[DONE:n]` 更新完成状态，最后一轮结算完成卡。
 
@@ -27,7 +27,7 @@ gf pi --plan
 {"enabled":false,"executing":true,"toolsBeforePlanMode":["read","write"],"todos":[{"step":1,"text":"Inspect README","completed":false}]}
 ```
 
-`custom_message` 中的 `plan-todo-list` 是清单，`plan-mode-execute` 是执行边界，`plan-complete` 是完成卡。Refine 补充是 `message` / `role:user`，不是扩展卡片。规划/执行约束按当前状态注入系统提示，不把过期提示存入历史。跨客户端往返属于 P4，不以本仓库的恢复测试代替。
+`custom_message` 中的 `plan-todo-list` 是清单，`plan-mode-execute` 是执行边界，`plan-complete` 是完成卡。Refine 补充是 `message` / `role:user`，不是扩展卡片。gf 插件按当前状态注入系统提示，不把自身的提示存入历史。Pi 原扩展会保存隐藏的 `plan-mode-context`；gf 也会将它投影给模型，`display:false` **不**表示排除上下文。两条交接链已实跑，但 fork 后编辑隐藏卡片的投影仍不一致，详见[兼容矩阵与复现命令](ACCEPTANCE.md)。
 
 ## 本地验证
 
