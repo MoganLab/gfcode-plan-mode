@@ -1,6 +1,6 @@
 # 1353 / P4 双向会话验收
 
-**结论：两条主链通过，完整验收未通过。** 当前阻塞是隐藏卡片的 `context_edit` 在两端投影不一致，以及参考宿主全量测试未绿。没有修改宿主、发布或建立 CI。
+**复验结论：宿主 `b0656f8` 通过两条主链、fork 隐藏卡片编辑和隔离环境串行全量测试（2053/2053）。** 默认并行全量仍有失败；人工未覆盖项见下文。未发布、未建立 CI。
 
 ## 版本与入口
 
@@ -35,7 +35,7 @@ gfpi "${model[@]}" --plan --session-dir "$d/plan-session" '先用 questionnaire 
 pkg="$(npm root -g)/@earendil-works/pi-coding-agent"
 gf test; gf fmt --check; gf check
 python3 tests/interop/replay.py ../gfcode2 "$pkg"
-# 完整矩阵还须运行此命令；当前在最后的模型请求断言失败，不能记作通过
+# 含 fork、压缩、隐藏卡片编辑；edb7ccf 可复现失败，b0656f8 通过
 python3 tests/interop/replay.py --check-fork ../gfcode2 "$pkg"
 ```
 
@@ -46,7 +46,7 @@ python3 tests/interop/replay.py --check-fork ../gfcode2 "$pkg"
 | Pi → gf → Pi | Pi 真正调用 questionnaire，无 UI 返回 cancelled；三步 Execute 到 1/3。gf 请求含 1 个已勾选、2 个待办，恢复 write，问答文本与原 ID 匹配且无 details；追加第二步后 Pi status 为 2/3。 | 默认回放第一链 |
 | gf → Pi → gf | gf 保存规划态，Pi 显示 plan，Refine 产生标准 user 并进入请求，两张清单、一次 Execute；三步完成后 gf 有 write、无旧 todo。 | 默认回放第二链 |
 | 无插件读写 → 重装 | gf 卸下临时 link 后能续写且不产生 plan 快照；重装后接续 golden 的原进度，Pi 重开 2/3。 | 默认回放第三链 |
-| 物理末行为旁支 / fork / compaction / context_edit | Pi SessionManager 从指定活动叶 fork；gf 保留 summary、完成第三步、原文件字节不变。但 Pi 的隐藏卡片为 `after amendment`，gf 报 `ignored-edits`，请求仍是 `before amendment`。**失败：差异在投影，不是 JSONL 写坏。** | `--check-fork` 最后断言；宿主 P0/投影需单独确认 |
+| 物理末行为旁支 / fork / compaction / context_edit | Pi SessionManager 从指定活动叶 fork；gf 保留 summary、完成第三步、原文件字节不变。`edb7ccf` 的请求仍是 `before amendment`；`b0656f8` 的请求与 Pi 均为 `after amendment`，旧文本不再投影。 | `--check-fork` 最后断言 |
 | 隐藏和未知条目 | custom 状态不作为对话；custom_message 隐藏只控制显示。gf 执行态的请求仍含 Pi 较早的 `[PLAN MODE ACTIVE]`，同时有当前执行提示；勿假定所有旧约束都被过滤。未知条目等基础投影另见宿主窄回归，不推断所有扩展互通。 | 第一链、`session-projection`、`pi-extension-fixture-round-trip` |
 | Execute/Stay/Refine、工具限制 | gf 队列在 `agent_end` 后按序处理 `send-message!`、`send-user-message!`，空编辑/取消不执行。规划只保留允许且原来可用的工具，退出恢复工具；不注册问卷、私有提问框或平行队列。 | 插件四项测试、宿主 `extension-end-follow-up` |
 
@@ -70,9 +70,13 @@ for t in session-manager session-projection custom-message-projection pi-extensi
 node code/tests/e2e/pi-session-extension-interop.mjs "$pkg"
 gf fmt --check; gf check
 gf test                 # 默认并行
-gf test -j 1            # 区分并发影响，不是忽略失败
+# 复验：不读个人技能和菜单，不受 /var 与 /private/var 的路径别名影响
+scratch=$(mktemp -d); scratch=$(cd "$scratch" && pwd -P); mkdir "$scratch/home" "$scratch/tmp"
+HOME="$scratch/home" TMPDIR="$scratch/tmp" gf test --force -j 1
 ```
 
-以上窄测试、Node 互通、格式和静态检查均退出 0。插件四个测试逐个及 `gf test --force` 4/4，格式与静态检查退出 0。宿主全量：默认 **2009/2053，44 失败**；串行 **2043/2053，10 失败**（均退出 255）。串行剩余：skills/extension discovery、injected-chan、interactive-agent、pi-cli-e2e、app-thinking、app-queue、app-run-ctrl-d、app-resume-integration、app-menu。隔离 HOME 单跑 `pi-cli-e2e-test.scm` 仍有两项断言失败（退出码及项目上下文提示）。不将所有失败归因于并发，也不以窄回归代替完整通过。
+以上窄测试、Node 互通、格式和静态检查均退出 0。插件四个测试逐个及 `gf test --force` 4/4，格式与静态检查退出 0。原始 `edb7ccf` 宿主全量：默认 **2009/2053，44 失败**；串行 **2043/2053，10 失败**（均退出 255）。串行剩余：skills/extension discovery、injected-chan、interactive-agent、pi-cli-e2e、app-thinking、app-queue、app-run-ctrl-d、app-resume-integration、app-menu。隔离 HOME 单跑 `pi-cli-e2e-test.scm` 仍有两项断言失败（退出码及项目上下文提示）。不将所有失败归因于并发，也不以窄回归代替完整通过。
 
-排除测试与 fixture 的独立非测试 A/D/N：P0 `c761750..51b1d1a` 124/34/+90；P1 `c0d080f..f71d765` 517/98/+419；P2 `920bacb..8ca9efb` 527/39/+488（不含中间无关主干改动）；结束回调补充 `8ca9efb..edb7ccf` 86/34/+52。逐文件复核：将对应两个提交代入 `git diff --numstat BASE HEAD -- . ':(exclude,glob)**/tests/**' ':(exclude,glob)tests/**'`。P4 没有新增宿主改动，不挪用任何包的额度。
+宿主修正后，原失败投影测试由 6 个断言失败变为通过；五个修正入口的 e2e 逐个通过，隔离 HOME、物理 TMPDIR、`--force -j 1` 全量 **2053/2053**。另起隔离目录复验默认并行 `gf test --force` 仍为 **2026/2053，27 失败**（含间歇性库加载错误）；不据此修改未涉及的运行时代码。
+
+排除测试与 fixture 的独立非测试 A/D/N：P0 `c761750..51b1d1a` 124/34/+90；P1 `c0d080f..f71d765` 517/98/+419；P2 `920bacb..8ca9efb` 527/39/+488（不含中间无关主干改动）；结束回调补充 `8ca9efb..edb7ccf` 86/34/+52。逐文件复核：将对应两个提交代入 `git diff --numstat BASE HEAD -- . ':(exclude,glob)**/tests/**' ':(exclude,glob)tests/**'`。本次宿主修复独立范围 `edb7ccf..b0656f8` 非测试 18/7/+11，全部在 `code/liii/pi/code/core/session-projection/context-edit.scm`。

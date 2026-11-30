@@ -1,6 +1,6 @@
 # gfcode-plan-mode
 
-把“先讨论、确认后再修改”作为 gf pi 的一个会话模式。对照 Pi **v1.7.0** 的 `examples/extensions/plan-mode`；需要含结束回调续轮修正的 gfcode **`edb7ccf`**（本次最低验收基线，也是实测提交）。只安装同版本号的 Goldfish 并不保证 `gf pi` 加载了这份宿主代码。Plan Mode 只在会话内切换规划和执行，不实现 Blueprint 的阶段、依赖或验证门。当前未发布。
+把“先讨论、确认后再修改”作为 gf pi 的一个会话模式。对照 Pi **v1.7.0** 的 `examples/extensions/plan-mode`；需要含结束回调续轮修正的 gfcode **`edb7ccf`**（两条基本交接链的最低验收基线）；fork 后编辑隐藏卡片需要宿主修正 **`b0656f8`**。只安装同版本号的 Goldfish 并不保证 `gf pi` 加载了这份宿主代码。Plan Mode 只在会话内切换规划和执行，不实现 Blueprint 的阶段、依赖或验证门。当前未发布。
 
 ## 安装与使用
 
@@ -27,7 +27,7 @@ gf pi --plan
 {"enabled":false,"executing":true,"toolsBeforePlanMode":["read","write"],"todos":[{"step":1,"text":"Inspect README","completed":false}]}
 ```
 
-`custom_message` 中的 `plan-todo-list` 是清单，`plan-mode-execute` 是执行边界，`plan-complete` 是完成卡。Refine 补充是 `message` / `role:user`，不是扩展卡片。gf 插件按当前状态注入系统提示，不把自身的提示存入历史。Pi 原扩展会保存隐藏的 `plan-mode-context`；gf 也会将它投影给模型，`display:false` **不**表示排除上下文。两条交接链已实跑，但 fork 后编辑隐藏卡片的投影仍不一致，详见[兼容矩阵与复现命令](ACCEPTANCE.md)。
+`custom_message` 中的 `plan-todo-list` 是清单，`plan-mode-execute` 是执行边界，`plan-complete` 是完成卡。Refine 补充是 `message` / `role:user`，不是扩展卡片。gf 插件按当前状态注入系统提示，不把自身的提示存入历史。Pi 原扩展会保存隐藏的 `plan-mode-context`；gf 也会将它投影给模型，`display:false` **不**表示排除上下文。两条交接链及修正后的 fork 隐藏卡片投影均已实跑，详见[兼容矩阵与复现命令](ACCEPTANCE.md)。
 
 ## 本地验证
 
