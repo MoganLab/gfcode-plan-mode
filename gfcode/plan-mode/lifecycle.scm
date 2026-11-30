@@ -79,8 +79,12 @@
       ) ;define
       (define (choose! lines)
         (commit! (accept-plan state lines))
-        (let ((choice (ui 'select "Plan" '("Execute" "Stay" "Refine"))))
-          (cond ((equal? choice "Execute")
+        (let* ((execute "Execute the plan (track progress)")
+               (refine "Refine the plan")
+               (choice (ui 'select "Plan mode - what next?" (list execute "Stay in plan mode" refine))
+               ) ;choice
+              ) ;
+          (cond ((equal? choice execute)
                  (call 'set-active-tools! (saved-tools state))
                  (commit! (start-execution state))
                  (card!)
@@ -92,7 +96,7 @@
                    #t
                  ) ;call
                 ) ;
-                ((equal? choice "Refine")
+                ((equal? choice refine)
                  (let ((text (ui 'editor "Refine the plan:" "")))
                    (when
                      (and (string? text) (not (string-null? (string-trim-both text))))
@@ -102,7 +106,7 @@
                  ) ;let
                 ) ;
           ) ;cond
-        ) ;let
+        ) ;let*
       ) ;define
       (define (progress! text final?)
         (let ((next (mark-progress state text final?)))

@@ -79,7 +79,19 @@
           (cons 'questionnaire-port (lambda args #(0)))
           (cons 'extension-ui
             (list
-              (cons 'select (lambda args (set! menus (+ menus 1)) "Execute"))
+              (cons 'select
+                (lambda (title options)
+                  (check title => "Plan mode - what next?")
+                  (check options
+                    =>
+                    '("Execute the plan (track progress)"
+                      "Stay in plan mode"
+                      "Refine the plan")
+                  ) ;check
+                  (set! menus (+ menus 1))
+                  (car options)
+                ) ;lambda
+              ) ;cons
             ) ;list
           ) ;cons
         ) ;list

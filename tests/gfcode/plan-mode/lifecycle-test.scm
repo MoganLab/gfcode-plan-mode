@@ -59,9 +59,12 @@
     sends
   ) ;let*
 ) ;define
-(check (exercise "Refine" "  use blue  ") => '("plan-todo-list" "use blue"))
-(check (exercise "Refine" "  ") => '())
-(check (exercise "Refine" #f) => '())
-(check (exercise "Stay" #f) => '())
+(check (exercise "Refine the plan" "  use blue  ")
+  =>
+  '("plan-todo-list" "use blue")
+) ;check
+(check (exercise "Refine the plan" "  ") => '())
+(check (exercise "Refine the plan" #f) => '())
+(check (exercise "Stay in plan mode" #f) => '())
 (check (exercise #f #f) => '())
 (check-report)
