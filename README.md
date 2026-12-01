@@ -1,41 +1,65 @@
 # gfcode-plan-mode
 
-把“先讨论、确认后再修改”作为 gf pi 的一个会话模式。对照 Pi **v1.7.0** 的 `examples/extensions/plan-mode`；需要含结束回调续轮修正的 gfcode **`edb7ccf`**（两条基本交接链的最低验收基线）；fork 后编辑隐藏卡片需要宿主修正 **`b0656f8`**。只安装同版本号的 Goldfish 并不保证 `gf pi` 加载了这份宿主代码。Plan Mode 只在会话内切换规划和执行，不实现 Blueprint 的阶段、依赖或验证门。当前未发布。
+[gfcode](https://github.com/MoganLab/gfcode) 的规划模式**外部插件**，用 Goldfish Scheme 实现。需要先确定改动范围时，让助手在当前会话中只读调查、澄清需求并列出计划。选中 **Execute** 后，助手才恢复原有工具，按计划执行；不需要把计划复制到另一个会话。
 
-## 安装与使用
+## 安装
 
-确认 `gf pi --help` 首行括号里的宿主路径指向上述版本；本地源码启动方式见[验收记录](ACCEPTANCE.md)。从需要规划的项目运行：
+在要使用插件的项目目录中运行：
 
-```sh
-gf pi link --local ~/git/gfcode-plan-mode
+```bash
+gf pi install --local https://github.com/MoganLab/gfcode-plan-mode.git
 gf pi --plan
 ```
 
-不加 `--local` 为用户级安装。`--plan` 从规划态开始；已有会话以当前活动分支最近的快照为准。`/plan` 手动切换并清空清单；`/todos` 查看进度。gf 没有扩展快捷键注册接口，请使用命令；Pi 原扩展支持 Ctrl+Alt+P。开发验证平台为 macOS，未验证 Windows/Linux TUI。
+省略 `--local` 即安装到用户级，供多个项目使用。要开发插件，可用 `gf pi link --local ~/git/gfcode-plan-mode` **代替** `install`，让宿主直接加载本地源码。
 
-规划时只向模型暴露原工具中的已知只读工具、受限 bash 和内置 `questionnaire`。模型通过宿主问卷澄清需求：问题、取消、`toolResult.details` 和交互窗口均由 gfcode 提供。TUI 默认启用宿主问卷；非交互模式默认没有问卷，可显式 `--tools +questionnaire`；没有 UI 时不会等待用户。原本排除的工具不会被补回。Bash 只识别有限的命令和参数，组合命令各段都必须通过；这不是操作系统沙箱。
+## 用法
 
-助手用 `Plan:` 和编号条目输出计划。**Execute** 恢复工具并自动启动执行；**Stay** 保留规划态等待下一条输入；**Refine** 以用户消息发送编辑后的非空补充。无 UI、取消、空编辑和无有效步骤均不自动执行。使用含 TUI 续轮结算修复的宿主时，Execute 期间输入框上方会显示与普通模式相同的 `Working` 动画，同时保留待办清单。完成或中止后动画消失，即使还有未完成的步骤。执行提示要求用 `[DONE:n]` 更新完成状态，最后一轮结算完成卡。
+### TUI：先看计划，再决定是否执行
 
-## 会话格式
+启动 `gf pi --plan` 后，状态栏显示 `⏸ plan`。例如，输入「梳理配置文件的读取顺序，列出合并重复逻辑的步骤」。助手可以读代码，必要时通过宿主问卷澄清需求，但不能使用写入或编辑工具。它给出 `Plan:` 和编号步骤后，可以选择：
 
-沿活动叶使用 Pi v3 JSONL，不定义新 entry type。`custom/plan-mode` 不进入模型历史。下面是三个快照的 `data` 示例（不含会话 ID、路径、消息内容）：
+| 菜单选项 | 结果 |
+| --- | --- |
+| **Execute the plan (track progress)** | 恢复进入规划前的工具，立即执行。待办清单显示各步进度；输入框上方的 `Working` 动画表示助手正在工作。 |
+| **Stay in plan mode** | 保留计划，等待下一条输入，不启动执行。 |
+| **Refine the plan** | 打开编辑器，将非空补充作为用户消息发送，继续只读规划。取消或留空不会启动新一轮。 |
 
-```jsonl
-{"enabled":false,"executing":false,"toolsBeforePlanMode":[],"todos":[]}
-{"enabled":true,"executing":false,"toolsBeforePlanMode":["read","write"],"todos":[]}
-{"enabled":false,"executing":true,"toolsBeforePlanMode":["read","write"],"todos":[{"step":1,"text":"Inspect README","completed":false}]}
+已有会话中也可以直接使用斜杠命令：
+
+```text
+/plan     切换规划模式，并清空当前清单
+/todos    查看当前计划的步骤和完成情况，不改变模式
 ```
 
-`custom_message` 中的 `plan-todo-list` 是清单，`plan-mode-execute` 是执行边界，`plan-complete` 是完成卡。Refine 补充是 `message` / `role:user`，不是扩展卡片。gf 插件按当前状态注入系统提示，不把自身的提示存入历史。Pi 原扩展会保存隐藏的 `plan-mode-context`；gf 也会将它投影给模型，`display:false` **不**表示排除上下文。两条交接链及修正后的 fork 隐藏卡片投影均已实跑，详见[兼容矩阵与复现命令](ACCEPTANCE.md)。
+**清单表示进度，`Working` 表示活动。** 执行结束或中止后，动画消失；即使仍有未勾选的步骤，也不代表助手还在运行。此行为需要包含 [gfcode #109](https://github.com/MoganLab/gfcode/pull/109) 修复的宿主。
 
-## 本地验证
+### CLI：只输出计划
 
-```sh
-cd ~/git/gfcode-plan-mode
-gf test
+```bash
+gf pi --plan --print '梳理配置文件的读取顺序，给出编号计划。'
+```
+
+非交互模式没有选择菜单，输出计划后不会自动执行。规划只保留原本已启用的只读工具；如果原先允许 Bash，也只接受插件识别的只读命令和参数。这个限制不是操作系统沙箱。
+
+## 模块
+
+| 模块 | 职责 |
+| --- | --- |
+| [`index.scm`](gfcode/plan-mode/index.scm) | 扩展入口，注册 `--plan`、`/plan`、`/todos` 和会话事件。 |
+| [`lifecycle.scm`](gfcode/plan-mode/lifecycle.scm) | 切换工具集，处理选择菜单，通过宿主启动执行或细化计划的下一轮。 |
+| [`rules.scm`](gfcode/plan-mode/rules.scm) | 筛选规划工具和 Bash 命令，识别编号步骤与完成标记。 |
+| [`state.scm`](gfcode/plan-mode/state.scm) | 管理规划、执行和待办状态，沿当前会话分支恢复进度。 |
+
+插件使用宿主的问卷、工具调度和 TUI，不单独实现。会话沿用 Pi v3 JSONL；恢复已有会话时，以活动分支保存的状态为准。与 Pi v1.7.0 `examples/extensions/plan-mode` 的双向会话兼容范围、宿主版本要求及复现命令见[验收记录](ACCEPTANCE.md)。
+
+## 测试与检查
+
+开发测试约定本仓库与 gfcode 宿主源码目录 `gfcode2` 同级。以下命令在插件仓库根目录执行，使用假模型、虚拟终端和临时会话，不需要 API 密钥：
+
+```bash
+gf test                          # 全部插件测试
+gf test working-test.scm         # Execute、Stay 和中止时的界面状态
 gf fmt --check
 gf check
 ```
-
-测试仅在需要宿主库时从同级 `../gfcode2` 加载，使用假模型和临时会话，不读真实凭据。问卷集成用例让模型调用宿主工具、检查相同 toolCallId 的回答、产生计划并执行到完成。另在临时 HOME 和临时工作目录中实测 `gf pi link --local` 与 Google `zai-org/glm-5.2-maas` 非交互生成计划；真实模型不属于测试依赖。
