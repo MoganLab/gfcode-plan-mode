@@ -185,7 +185,8 @@ def run(tmp: Path, host: Path, pkg: Path, server: ProbeServer, check_fork: bool)
     result, = [r['message'] for r in first if r.get('message', {}).get('role') == 'toolResult']
     assert result['toolCallId'] == 'probe-question' and result['details']['cancelled'] is True
     assert progress(first) == [True, False, False]
-    replies('[DONE:2]')
+    # Pause deliberately at 2/3 so Pi can reopen an in-progress gf execution.
+    replies('[DONE:2]\n[WAIT] Confirm the findings before reporting.')
     gold(*common, '--session-dir', str(a), '-c', '-p', 'Continue the sample.')
     _, second = session(a)
     descendant(first, second)
@@ -246,7 +247,7 @@ def run(tmp: Path, host: Path, pkg: Path, server: ProbeServer, check_fork: bool)
     descendant(original, without)
     assert all(r.get('customType') != 'plan-mode' for r in without[len(original):])
     gold('link', '--local', str(ROOT))
-    replies('[DONE:2]')
+    replies('[DONE:2]\n[WAIT] Confirm the findings before reporting.')
     gold(*common, '--session-dir', str(golden), '-c', '-p', 'Continue the plan.')
     _, restored = session(golden)
     descendant(without, restored)

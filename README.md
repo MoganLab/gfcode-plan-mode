@@ -21,7 +21,7 @@ gf pi --plan
 
 | 菜单选项 | 结果 |
 | --- | --- |
-| **Execute the plan (track progress)** | 恢复进入规划前的工具，立即执行。待办清单显示各步进度；输入框上方的 `Working` 动画表示助手正在工作。 |
+| **Execute the plan (track progress)** | 恢复进入规划前的工具，立即执行。正常结束一轮时，若有新勾选的步骤且还有待办，自动开始下一轮，不必输入“继续”。 |
 | **Stay in plan mode** | 保留计划，等待下一条输入，不启动执行。 |
 | **Refine the plan** | 打开编辑器，将非空补充作为用户消息发送，继续只读规划。取消或留空不会启动新一轮。 |
 
@@ -32,7 +32,7 @@ gf pi --plan
 /todos    查看当前计划的步骤和完成情况，不改变模式
 ```
 
-**清单表示进度，`Working` 表示活动。** 执行结束或中止后，动画消失；即使仍有未勾选的步骤，也不代表助手还在运行。此行为需要包含 [gfcode #109](https://github.com/MoganLab/gfcode/pull/109) 修复的宿主。
+**清单表示进度，`Working` 表示活动。** 助手需要用户输入时，可发起问卷；若用文字提问，则在回复里另起一行写 `[WAIT]`，本轮结束后等待用户回答。计划全部完成、用户按 Esc 中止、模型异常结束或本轮没有新增完成项时，都不会自动启动下一轮。暂停时保留未完成清单，可在同一会话中继续。执行时保持 `Working` 需要包含 [gfcode #109](https://github.com/MoganLab/gfcode/pull/109) 修复的宿主。
 
 ### CLI：只输出计划
 
@@ -59,7 +59,7 @@ gf pi --plan --print '梳理配置文件的读取顺序，给出编号计划。'
 
 ```bash
 gf test                          # 全部插件测试
-gf test working-test.scm         # Execute、Stay 和中止时的界面状态
+gf test working-test.scm         # 三步自动续跑、Stay 和中止时的界面状态
 gf fmt --check
 gf check
 ```

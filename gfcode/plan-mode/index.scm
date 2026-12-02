@@ -39,7 +39,7 @@
         ) ;pi-on!
         (for-each
           (lambda (event) (pi-on! api event (lambda (p ctx) ((session ctx) event p))))
-          '(before_agent_start tool_call turn_end agent_end)
+          '(before_agent_start agent_start tool_call turn_end agent_end)
         ) ;for-each
         (command "plan" "Toggle planning mode" 'toggle)
         (command "todos" "Show plan steps" 'todos)
