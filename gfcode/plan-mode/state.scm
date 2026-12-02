@@ -81,7 +81,7 @@
         ) ;cons
       ) ;list
     ) ;define
-    (define (assistant-text msg)
+    (define* (assistant-text msg (visible-only? #f))
       (let* ((obj (if (pi-assistant-message? msg) (pi-message->json msg) msg))
              (blocks (and (json-object? obj)
                        (equal? "assistant" (json-ref obj "role"))
@@ -94,7 +94,10 @@
             (filter-map
               (lambda (b)
                 (let ((k (and (json-object? b) (json-ref b "type"))))
-                  (and (member k '("text" "thinking")) (string? (json-ref b k)) (json-ref b k))
+                  (and (or (equal? k "text") (and (not visible-only?) (equal? k "thinking")))
+                    (string? (json-ref b k))
+                    (json-ref b k)
+                  ) ;and
                 ) ;let
               ) ;lambda
               (vector->list blocks)
@@ -104,7 +107,7 @@
           ""
         ) ;if
       ) ;let*
-    ) ;define
+    ) ;define*
     (define (decode data tools flag)
       (let* ((raw (json-ref data "toolsBeforePlanMode"))
              (items (json-ref data "todos"))
@@ -164,7 +167,10 @@
               (loop (cdr ls) s #t)
              ) ;
              ((and boundary? (executing? s) (equal? kind "message"))
-              (loop (cdr ls) (mark-progress s (assistant-text (json-ref e "message")) #f) #t)
+              (loop (cdr ls)
+                (mark-progress s (assistant-text (json-ref e "message") #t) #f)
+                #t
+              ) ;loop
              ) ;
              (else (loop (cdr ls) s boundary?))
             ) ;cond
