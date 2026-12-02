@@ -39,37 +39,54 @@
       (calls 0)
       (menus 0)
      ) ;
+  (define (ask id)
+    (pi-assistant-message (list (pi-tool-call-block id
+                                  "questionnaire"
+                                  (string->json "{\"questions\":[{\"id\":\"x\",\"prompt\":\"Pick\",\"options\":[{\"value\":\"yes\",\"label\":\"Yes\"}]}]}"
+                                  ) ;string->json
+                                ) ;pi-tool-call-block
+                          ) ;list
+      :stop-reason "toolUse"
+    ) ;pi-assistant-message
+  ) ;define
+  (define (answer msgs id)
+    (let ((r (car (reverse msgs))))
+      (check (pi-tool-result-message-tool-call-id r) => id)
+      (json-ref (pi-tool-result-message-details r) "answers" 0 "value")
+    ) ;let
+  ) ;define
   (define (request p c msgs sp tools emit timeout)
     (set! calls (+ calls 1))
     (case calls
      ((1)
       (check tools => '("questionnaire" "read"))
       (check (string-contains? sp "Use questionnaire") => #t)
-      (pi-assistant-message (list (pi-tool-call-block "q1"
-                                    "questionnaire"
-                                    (string->json "{\"questions\":[{\"id\":\"x\",\"prompt\":\"Pick\",\"options\":[{\"value\":\"yes\",\"label\":\"Yes\"}]}]}"
-                                    ) ;string->json
-                                  ) ;pi-tool-call-block
-                            ) ;list
-        :stop-reason "toolUse"
-      ) ;pi-assistant-message
+      (ask "initial")
      ) ;
      ((2)
-      (let ((r (car (reverse msgs))))
-        (check (pi-tool-result-message-tool-call-id r) => "q1")
-        (check (json-ref (pi-tool-result-message-details r) "answers" 0 "value")
-          =>
-          "yes"
-        ) ;check
-      ) ;let
+      (check (answer msgs "initial") => "yes")
       (pi-assistant-message (list (pi-thinking-block "Plan:\n1. Wrong draft")
                               (pi-text-block "Plan:\n1. Inspect file")
                             ) ;list
         :stop-reason "stop"
       ) ;pi-assistant-message
      ) ;
-     (else (check tools => original)
-       (check (string-contains? sp "Inspect file") => #t)
+     ((3) (ask "refine"))
+     ((4)
+      (check tools => '("questionnaire" "read"))
+      (check (string-contains? sp "use it to refine the plan") => #t)
+      (pi-assistant-message
+        (list (pi-text-block (string-append "Plan:\n1. Inspect file: " (answer msgs "refine"))
+              ) ;pi-text-block
+        ) ;list
+        :stop-reason "stop"
+      ) ;pi-assistant-message
+     ) ;
+     ((5) (ask "execute"))
+     (else (check (answer msgs "execute") => "yes")
+       (check tools => original)
+       (check (string-contains? sp "resume the current unfinished step") => #t)
+       (check (string-contains? sp "Inspect file: yes") => #t)
        (pi-assistant-message (list (pi-text-block "[DONE:1]")) :stop-reason "stop")
      ) ;else
     ) ;case
@@ -92,7 +109,7 @@
           (cons 'execute-tool-call execute-tool-call)
           (cons 'questionnaire-port (lambda args #(0)))
           (cons 'extension-ui
-            (list
+            (list (cons 'editor (lambda args "confirm the file"))
               (cons 'select
                 (lambda (title options)
                   (check title => "Plan mode - what next?")
@@ -103,7 +120,7 @@
                       "Refine the plan")
                   ) ;check
                   (set! menus (+ menus 1))
-                  (car options)
+                  (if (= menus 1) (caddr options) (car options))
                 ) ;lambda
               ) ;cons
             ) ;list
@@ -114,15 +131,16 @@
         (lambda (msgs) #t)
         file
       ) ;run-session-flow
-      (check calls => 3)
-      (check menus => 1)
+      (check calls => 6)
+      (check menus => 2)
       (let ((entries (pi-read-session-entries file)))
         (check
           (map (lambda (e) (json-ref e "customType"))
             (filter (lambda (e) (equal? "custom_message" (json-ref e "type"))) entries)
           ) ;map
           =>
-          '("plan-todo-list" "plan-mode-execute" "plan-complete")
+          '("plan-todo-list" "plan-todo-list" "plan-mode-execute"
+            "plan-complete")
         ) ;check
       ) ;let
     ) ;lambda
