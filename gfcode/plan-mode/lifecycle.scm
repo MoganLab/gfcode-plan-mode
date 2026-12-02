@@ -53,7 +53,10 @@
           (string-append base
             "\nPlan mode: investigate only; never modify files. "
             (if (member "questionnaire" (tools))
-              "Use questionnaire to clarify requirements. "
+              (string-append "Use questionnaire to clarify requirements. "
+                "When the user submits an answer, use it to refine the plan now; "
+                "do not merely acknowledge it or wait for a separate request to continue. "
+              ) ;string-append
               "Ask for clarification in text if needed. "
             ) ;if
             "Finish with Plan: on its own line and numbered steps."
@@ -62,6 +65,13 @@
          ((executing? state)
           (string-append base
             "\nExecute the plan; report [DONE:n] when step n is complete.\n"
+            (if (member "questionnaire" (tools))
+              (string-append "When the user submits a questionnaire answer, use it to "
+                "resume the current unfinished step without repeating completed work "
+                "or waiting for a separate request to continue.\n"
+              ) ;string-append
+              ""
+            ) ;if
             (string-join (todo-lines state) "\n")
           ) ;string-append
          ) ;
